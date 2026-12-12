@@ -1,0 +1,523 @@
+% ESC-50 final report (Springer LNCS). Compile: pdflatex main, bibtex main, pdflatex main (x2),
+% or on Overleaf with Springer's LNCS template (llncs.cls, splncs04.bst) and this folder.
+% Section order follows the course instructions. Every number comes from the Colab run through
+% tools/report_numbers.py (numbers.tex, tables/); a value printed as ?? has not been generated yet.
+% Text marked [YAZ: ...] is still to be written.
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{hyperref}
+
+\newcommand{\yaz}[1]{\textcolor{red}{\textbf{[YAZ:} #1\textbf{]}}}
+\InputIfFileExists{numbers.tex}{}{}
+\input{numbers_default.tex}
+% table bodies from tools/report_numbers.py, or a row of ?? until the Colab run exists
+\IfFileExists{tables/metrics.tex}{\def\metricsrows{\input{tables/metrics.tex}}}{\def\metricsrows{?? & ?? & ?? & ?? & ?? & ?? & ??\\}}
+\IfFileExists{tables/efficiency.tex}{\def\efficiencyrows{\input{tables/efficiency.tex}}}{\def\efficiencyrows{?? & ?? & ?? & ?? & ??\\}}
+% figure that shows a placeholder box until the Colab run has produced the PNG
+\newcommand{\fig}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}%
+  {\fbox{\parbox[c][3cm][c]{#2}{\centering\texttt{\detokenize{figures/#1}}\par(produced by the notebook)}}}}
+
+\begin{document}
+
+\title{Listening Machines: Classical Machine Learning versus Deep Learning for Environmental Sound
+Classification on ESC-50}
+\titlerunning{Environmental Sound Classification on ESC-50}
+\author{Rabia Demir (22092090028)}
+\authorrunning{R. Demir}
+\institute{Department of Computer Engineering, Haliç University, Istanbul, Türkiye\\
+\email{22092090028@ogr.halic.edu.tr}\\
+Visual Programming course, instructor: \yaz{instructor name}}
+\maketitle
+
+\begin{abstract}
+\yaz{200--250 words: problem, dataset, four models, protocol, headline numbers
+(\BestModel{} \AccAST\,\% vs.\ human 81.3\,\%), main finding, explainability, limitation.}
+\keywords{Environmental sound classification \and ESC-50 \and Audio spectrogram transformer \and
+Convolutional neural networks \and Random forest \and Support vector machine}
+\end{abstract}
+
+%---------------------------------------------------------------------------------------------------
+\section{Introduction}
+Sound is one of the richest and least used sources of information about the world around us. A dog
+barking behind a door, rain starting on a window, a siren approaching an intersection or glass
+breaking in an empty house are recognised by a person within a fraction of a second, often without
+looking. Teaching machines to do the same, a field usually called machine listening, opens a long
+list of applications. Cities can monitor noise pollution continuously with networks of cheap acoustic
+sensors, as in the SONYC project in New York~\cite{bello2019sonyc}. Security systems can raise an
+alarm on gunshots or breaking glass, smart homes can react to a crying baby or a smoke alarm,
+hearing-impaired people can receive visual notifications of important sounds, and ecologists can
+count animal species from long field recordings. The research community has organised this interest
+around shared tasks such as the DCASE challenges on acoustic scene classification and sound event
+detection~\cite{stowell2015dcase,mesaros2021sed}. In all of these settings, the core operation is the
+same: given a short recording, decide which kind of sound it contains. This task is known as
+environmental sound classification (ESC), and it is the subject of this paper. Unlike speech
+recognition or music tagging, which have decades of dedicated research behind them, environmental
+sound classification has become a mainstream research topic only in the last ten years, largely
+because public labelled datasets appeared during that period~\cite{bansal2022review}.
+
+Environmental sounds are hard to classify for several reasons. Speech has a phonetic structure and
+music has rhythm, harmony and a limited set of instruments, but everyday sounds follow no shared
+grammar. Some are stationary textures that sound the same for minutes, such as rain, wind or an
+engine; others are short impulsive events, such as a door knock, a mouse click or a sneeze; and many
+are sequences of events whose rhythm carries the meaning, such as footsteps or a clock ticking.
+Different classes can be acoustically very close: crackling fire, frying food and light rain are all
+broadband noise with random clicks, while one class can contain recordings that sound very different
+from each other, because a dog may bark, growl or whine. Recordings are made with different
+microphones, at different distances and in different rooms, and the target sound is often mixed with
+background noise. Finally, labelled data is scarce: collecting and annotating thousands of clips for
+each class is expensive, so the widely used benchmark ESC-50 contains only 40 examples per
+class~\cite{piczak2015esc}. A good classifier must therefore generalise from very few examples while
+coping with large variation inside each class and small differences between classes.
+
+The methods proposed for this problem mirror the history of machine learning. Early systems
+described each clip with hand-crafted features, mainly mel-frequency cepstral coefficients (MFCCs)
+borrowed from speech recognition~\cite{davis1980mfcc}, summarised them with statistics over time and
+passed them to classical classifiers. When ESC-50 was released, this approach reached 44.3\,\%
+accuracy with a random forest and 39.6\,\% with a support vector machine, far below the 81.3\,\% of
+human listeners~\cite{piczak2015esc}. Convolutional neural networks (CNNs) that treat the log-mel
+spectrogram as an image raised accuracy to 64.5\,\% in the same year~\cite{piczak2015cnn}, and data
+augmentation, deeper architectures and between-class training pushed CNNs above human
+performance~\cite{salamon2017deep,tokozume2018bc}. The latest step came from large-scale pretraining
+on AudioSet, a collection of about two million labelled YouTube clips~\cite{gemmeke2017audioset}:
+pretrained CNNs such as PANNs~\cite{kong2020panns} and transformer models such as the Audio
+Spectrogram Transformer (AST)~\cite{gong2021ast}, HTS-AT~\cite{chen2022htsat} and
+BEATs~\cite{chen2023beats} now report between 94.7\,\% and 98.1\,\% on ESC-50. These models
+learn general-purpose acoustic representations from millions of clips and then transfer them to a
+small target dataset, so most of their knowledge does not come from ESC-50 itself. This shift raises
+new questions about cost, because the pretrained models are one to two orders of magnitude larger
+than the early CNNs, and about fairness of comparison, because their pretraining data already contains
+many examples of the 50 target classes.
+
+These numbers, however, are difficult to compare and even harder to learn from. Each paper uses its
+own pre-processing, its own training recipe, its own hardware and often a different set of metrics,
+so the gap between two published accuracies mixes the effect of the model with the effect of
+everything around it. Most papers report a single accuracy figure, which hides which classes are
+confused, how confident the models are and how stable they are across folds. Classical machine
+learning models are usually cited only through the original 2015 baselines, although feature
+extraction and classifiers have improved since. Little attention is paid to the cost of each
+approach, which decides whether a model can run on a sensor node or a phone. Explanations of what the
+models actually listen to are rare. As a result, a student or engineer who wants to choose a method
+for a new sound recognition problem finds many leaderboard entries but few controlled comparisons.
+This paper addresses that gap with a controlled, transparent and reproducible benchmark on a single
+dataset.
+
+We compare two classical machine learning models, a random forest and a support vector machine
+trained on a 210-dimensional hand-crafted feature vector, with two deep learning models, a CNN trained
+from scratch on log-mel spectrograms and an AudioSet-pretrained Audio Spectrogram Transformer
+fine-tuned on ESC-50. All four models are trained and evaluated with the official five-fold
+cross-validation of ESC-50, in one Google Colab notebook, with the same metrics: accuracy, macro
+precision, recall and F1-score, confusion matrices at class and category level, and one-vs-rest ROC
+curves. We add Grad-CAM maps and t-SNE projections to show what the deep models learn, measure
+training and inference cost, compare every model with published results and with human listeners,
+and provide an interactive demo in which the four models classify the same clip side by side. The rest
+of the paper is organised as follows. Section~\ref{sec:related} reviews related work,
+Sections~\ref{sec:problem} and~\ref{sec:contrib} state the problem and our contributions,
+Section~\ref{sec:method} describes the methodology, Section~\ref{sec:results} presents and discusses
+the results, Section~\ref{sec:comparison} compares them with existing work, and
+Section~\ref{sec:conclusion} concludes with the limitations of the study.
+
+%---------------------------------------------------------------------------------------------------
+\section{Related Works}\label{sec:related}
+\paragraph{Datasets and classical baselines.} Public benchmarks made environmental sound
+classification a measurable research problem. ESC-50 was introduced by Piczak~\cite{piczak2015esc}
+together with baselines that summarise MFCCs and the zero-crossing rate per clip and classify them
+with $k$-nearest neighbours, a random forest and an SVM; the best of these reached 44.3\,\%, while a
+crowdsourced listening test put human accuracy at 81.3\,\%. UrbanSound8K~\cite{salamon2014urbansound}
+followed with 8{,}732 urban sound excerpts in ten classes. Both datasets define fixed folds so that
+results can be compared, and both are still in use today.
+
+\paragraph{Convolutional networks.} Piczak~\cite{piczak2015cnn} showed that a small CNN with two
+convolutional and two fully connected layers, applied to log-mel spectrograms, reaches 64.5\,\% on
+ESC-50, twenty points above the classical baselines. Hershey et al.~\cite{hershey2017cnn} trained
+image-classification architectures (AlexNet, VGG, Inception, ResNet) on millions of YouTube
+soundtracks and showed that deep CNNs designed for images transfer well to spectrograms. Salamon and
+Bello~\cite{salamon2017deep} combined a deeper CNN with time stretching, pitch shifting and noise
+addition and reported that augmentation is essential when the training set is small. Tokozume et
+al.~\cite{tokozume2018bc} mixed two sounds of different classes and trained the network to predict
+the mixing ratio; with this between-class learning their EnvNet-v2 reached 84.9\,\% on ESC-50, above
+the human accuracy reported for the dataset. Generic regularisers developed in parallel, such as
+mixup~\cite{zhang2018mixup} and SpecAugment~\cite{park2019specaugment}, are now standard parts of
+audio training recipes, and we use both in our CNN.
+
+\paragraph{Large-scale pretraining and transformers.} The release of AudioSet, an ontology of 527
+sound event classes with about two million human-labelled ten-second clips~\cite{gemmeke2017audioset},
+made it possible to pretrain audio models at scale. Kong et al.~\cite{kong2020panns} released PANNs,
+CNNs pretrained on AudioSet, and reported 94.7\,\% on ESC-50 after fine-tuning their CNN14 model.
+Gong et al.~\cite{gong2021ast} adapted the Vision Transformer~\cite{dosovitskiy2021vit} to audio: the
+Audio Spectrogram Transformer cuts the spectrogram into $16\times16$ patches, is initialised from
+ImageNet weights and pretrained on AudioSet, and reaches 95.6\,\% on ESC-50. Later models increased
+accuracy further with hierarchical attention (HTS-AT, 97.0\,\%~\cite{chen2022htsat}), self-supervised
+pretraining with acoustic tokenizers (BEATs, 98.1\,\%~\cite{chen2023beats}) and contrastive
+language--audio pretraining (CLAP, 96.7\,\%~\cite{elizalde2023clap}).
+
+\paragraph{Summary.} The literature shows a clear trend from hand-crafted features to CNNs and then
+to large pretrained transformers, and the reported accuracies on ESC-50 have nearly saturated.
+However, most of these works focus on a single new model and report one accuracy figure. Classical
+baselines are rarely re-run with modern feature sets, the cost of the models is seldom reported, and
+detailed error analysis, ROC curves and explanations of model decisions are usually missing. Recent
+reviews~\cite{bansal2022review,mesaros2021sed} also note that progress is hard to judge because
+evaluation details differ between papers. Our work does not propose a new architecture; it re-runs
+representative models of each generation under one protocol and analyses them in depth.
+
+%---------------------------------------------------------------------------------------------------
+\section{Problem Statement}\label{sec:problem}
+Let $\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{N}$ be the ESC-50 dataset, where $x_i$ is a five-second audio
+clip, $y_i\in\{1,\dots,C\}$ its class label, $N=2{,}000$ and $C=50$. Each clip also carries a fold
+index $k_i\in\{1,\dots,5\}$. The task is multi-class, single-label classification: learn a function
+$f:x\mapsto\hat{\mathbf{p}}\in[0,1]^{C}$ that returns a probability for each class, and predict
+$\hat{y}=\arg\max_c \hat{p}_c$. For every test fold $k$, a model $f^{(k)}$ is trained only on the
+clips with $k_i\neq k$ and applied to the clips with $k_i=k$, so that each clip receives exactly one
+out-of-fold prediction. Within this setting we ask four questions:
+\begin{itemize}
+\item[\textbf{Q1}] How far do hand-crafted acoustic features with classical classifiers go on 50 classes
+with only 32 training clips per class and fold?
+\item[\textbf{Q2}] How much does a CNN trained from scratch on spectrograms gain over them with the same
+data?
+\item[\textbf{Q3}] How much does large-scale pretraining on AudioSet add, and does it bring the model
+beyond human accuracy?
+\item[\textbf{Q4}] Beyond accuracy: which sounds does each model confuse, what does it attend to, how
+stable is it across folds, and what does it cost to train and run?
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{Contributions}\label{sec:contrib}
+The contributions of this work are the following:
+\begin{itemize}
+\item A controlled benchmark of two classical machine learning models (random forest and SVM) and two
+deep learning models (a CNN trained from scratch and a fine-tuned Audio Spectrogram Transformer) on
+ESC-50, using the official five-fold cross-validation and out-of-fold predictions for all 2{,}000
+clips.
+\item A modern hand-crafted feature set of 210 statistics that improves both classical baselines of
+the original ESC-50 paper, showing how much of the historical gap between classical and deep models
+is due to features rather than classifiers.
+\item A complete evaluation for every model: accuracy, macro precision, recall and F1-score,
+fold-to-fold variation, 50-class and category-level confusion matrices, per-class F1-scores, the most
+confused class pairs and one-vs-rest ROC curves with AUC.
+\item An analysis of what the models learn and what they cost: Grad-CAM maps of the CNN, t-SNE
+projections of the CNN and AST embeddings, and training time, inference time and model size of each
+model.
+\item A reproducible Google Colab notebook that downloads the data, trains the four models and creates
+every figure of this paper, together with an interactive demo in which the four models classify a
+selected or uploaded sound side by side.
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{Proposed Methodology}\label{sec:method}
+Figure~\ref{fig:pipeline} shows the benchmark pipeline.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{pipeline.tex}}
+\caption{Benchmark pipeline. Every clip is resampled once; three representations feed the four
+models; each model is trained five times under the official folds, so every clip receives one
+prediction from a model that never saw it.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Dataset}
+ESC-50~\cite{piczak2015esc} contains 2{,}000 labelled recordings of five seconds each, stored as
+44.1\,kHz mono WAV files. The clips were extracted manually from public field recordings on
+Freesound.org. They cover 50 classes with exactly 40 clips per class, so the dataset is perfectly
+balanced and the chance level is 2\,\%. The classes are grouped into five major categories of ten
+classes each: animals (e.g.\ dog, rooster, crow), natural soundscapes and water sounds (rain, sea
+waves, crackling fire), human non-speech sounds (crying baby, sneezing, footsteps),
+interior/domestic sounds (door knock, keyboard typing, clock tick) and exterior/urban noises
+(helicopter, siren, chainsaw). The dataset is pre-arranged into five folds of 400 clips, and clips cut
+from the same original recording are always placed in the same fold, so that a model cannot recognise
+a test clip simply because it has heard another part of the same recording during training.
+Figure~\ref{fig:examples} shows one clip from each major category: the dog barks and the clock ticks
+appear as repeated vertical structures, rain as broadband stationary noise, and the crying baby and
+the siren as harmonic stripes whose pitch changes over time.
+
+\begin{figure}[t]
+\centering
+\fig{fig01_examples.png}{\textwidth}
+\caption{One clip from each major category: waveform (left) and log-mel spectrogram (right).}
+\label{fig:examples}
+\end{figure}
+
+\subsection{Pre-processing and Features}
+Every clip is loaded once, resampled to 16\,kHz (the rate expected by the pretrained AST) and padded
+with zeros or cut to exactly five seconds (80{,}000 samples). Three representations are computed from
+these waveforms and reused in every fold.
+
+\emph{Hand-crafted features (Random Forest, SVM).} Using librosa~\cite{mcfee2015librosa} we compute,
+frame by frame, 40 MFCCs~\cite{davis1980mfcc} and their first-order deltas, the spectral centroid,
+bandwidth, roll-off and flatness, the zero-crossing rate, the RMS energy, seven bands of spectral
+contrast and twelve chroma bins (1{,}024-sample window, 512-sample hop). Each of these 105 frame-level
+descriptors is summarised by its mean and standard deviation over the clip, which gives a
+210-dimensional vector per clip. Compared with the MFCC and zero-crossing-rate statistics of the
+original baselines~\cite{piczak2015esc}, this set adds temporal dynamics (deltas), spectral shape and
+tonal information.
+
+\emph{Log-mel spectrogram (CNN).} A short-time Fourier transform with a 64\,ms window and a 20\,ms
+hop is mapped to 128 mel bands between 20\,Hz and 8\,kHz and converted to decibels:
+\begin{equation}
+  S_{m,t} = 10\log_{10}\!\Big(\sum_{f} M_{m,f}\,\lvert X_{f,t}\rvert^{2} + \epsilon\Big),
+\end{equation}
+where $X$ is the STFT, $M$ the mel filterbank and $\epsilon=10^{-10}$. Each clip becomes a
+$128\times251$ image, normalised with the mean and standard deviation of the training folds.
+Figure~\ref{fig:profiles} shows that the five categories already differ in their average spectral
+profile: exterior/urban and natural sounds are louder overall, with most energy below 1\,kHz, animal
+sounds peak around 1\,kHz, and human and interior sounds are quieter and flatter. These differences
+are large between categories but small between the ten classes inside a category, which is where the
+models have to work hardest.
+\yaz{Check this description against the figure from the full Colab run.}
+
+\emph{Filterbank (AST).} The AST checkpoint expects 128-bin Kaldi-style log-mel filterbanks with a
+25\,ms window and a 10\,ms hop, normalised with the AudioSet mean and standard deviation, for an input
+of 1{,}024 frames (10.24\,s). We use the matching feature extractor of the Transformers
+library~\cite{wolf2020transformers}; our five-second clips are zero-padded to this length.
+
+\begin{figure}[t]
+\centering
+\fig{fig02_category_profiles.png}{0.75\textwidth}
+\caption{Average spectral profile of the five major categories.}
+\label{fig:profiles}
+\end{figure}
+
+\subsection{Models}
+\emph{ML-1: Random Forest.} A random forest~\cite{breiman2001rf} is an ensemble of decision trees,
+each grown on a bootstrap sample of the training set and choosing every split among a random subset of
+the features; the class probabilities are the average of the trees' votes. We use 500 trees,
+$\sqrt{210}\approx14$ candidate features per split and fully grown trees (scikit-learn
+implementation~\cite{pedregosa2011sklearn}). Random forests need no feature scaling and are robust to
+irrelevant features, which makes them a strong default for tabular descriptors.
+
+\emph{ML-2: Support Vector Machine.} An SVM~\cite{cortes1995svm} finds the maximum-margin boundary
+between classes in a feature space defined by a kernel. We standardise every feature to zero mean and
+unit variance on the training folds, use the radial basis function kernel
+$K(\mathbf{u},\mathbf{v})=\exp(-\gamma\lVert\mathbf{u}-\mathbf{v}\rVert^2)$ with $\gamma=1/(d\,\mathrm{Var}(X))$,
+set the regularisation constant to $C=10$ and handle the 50 classes with the one-vs-one scheme.
+Class probabilities, needed for the ROC analysis, are obtained with Platt scaling~\cite{platt1999}.
+
+\emph{DL-1: CNN trained from scratch.} The network has four convolutional blocks with 32, 64, 128 and
+256 filters. Each block applies two $3\times3$ convolutions, each followed by batch normalisation and
+a ReLU, and ends with $2\times2$ average pooling. The resulting feature map is averaged over frequency;
+the mean and the maximum over time are added, giving a 256-dimensional embedding, which passes through
+dropout ($p=0.3$) and a linear layer with 50 outputs (about 1.2 million parameters in total). Because
+only 1{,}600 clips are available for training, we regularise heavily: every batch is shifted randomly
+in time, two random frequency and time masks are applied (SpecAugment~\cite{park2019specaugment}), and
+pairs of examples are mixed with a weight $\lambda\sim\mathrm{Beta}(0.4,0.4)$
+(mixup~\cite{zhang2018mixup}):
+\begin{equation}
+  \tilde{x}=\lambda x_a+(1-\lambda)x_b,\qquad
+  \mathcal{L}=\lambda\,\mathrm{CE}(f(\tilde{x}),y_a)+(1-\lambda)\,\mathrm{CE}(f(\tilde{x}),y_b).
+\end{equation}
+The model is trained for 60 epochs with batch size 32, AdamW~\cite{loshchilov2019adamw} (weight
+decay 0.01) and a one-cycle learning-rate schedule with a peak of $3\cdot10^{-3}$~\cite{smith2019onecycle}.
+
+\emph{DL-2: Audio Spectrogram Transformer.} AST~\cite{gong2021ast} splits the filterbank into
+overlapping $16\times16$ patches (stride 10), projects each patch to a 768-dimensional token, adds
+positional embeddings and processes the sequence of 1{,}212 tokens with a 12-layer Vision Transformer
+encoder~\cite{dosovitskiy2021vit}; the output of two special tokens is pooled into a clip embedding. We
+start from the public checkpoint pretrained on ImageNet and AudioSet
+(\texttt{MIT/ast-finetuned-audioset-10-10-0.4593}), replace its 527-class AudioSet head with a new
+50-class head and fine-tune all 86.2 million parameters for four epochs per fold with batch size 12,
+AdamW with learning rates of $3\cdot10^{-5}$ for the encoder and $10^{-3}$ for the new head, linear
+decay, mixed-precision arithmetic and frequency/time masking.
+
+\subsection{Evaluation Protocol and Metrics}
+All models follow the official protocol of ESC-50: five runs, each training on four folds (1{,}600
+clips) and testing on the remaining fold (400 clips). No hyperparameter is tuned on the test fold and
+no early stopping is used; the deep models are evaluated after their last epoch, and the per-epoch
+test-fold accuracy is recorded for monitoring only. Concatenating the five test folds gives one
+out-of-fold probability vector for each of the 2{,}000 clips, from which all metrics are computed. We
+also report the mean and standard deviation of the five fold accuracies.
+
+For class $c$, let $TP_c$, $FP_c$ and $FN_c$ be the true positives, false positives and false
+negatives. We report accuracy and the macro averages of precision, recall and F1-score:
+\begin{equation}
+  P_c=\frac{TP_c}{TP_c+FP_c},\quad R_c=\frac{TP_c}{TP_c+FN_c},\quad
+  F1_c=\frac{2P_cR_c}{P_c+R_c},\quad
+  \text{Macro-}F1=\frac{1}{C}\sum_{c=1}^{C}F1_c .
+\end{equation}
+Since ESC-50 is balanced, macro averages weigh every class equally without hiding rare classes. ROC
+curves are computed one-vs-rest from the predicted probabilities; we report the micro average (all
+class decisions pooled), the macro average (mean of the 50 per-class curves) and one curve per major
+category, scoring a category by the sum of the probabilities of its ten classes. The area under each
+curve (AUC) summarises how well a model ranks the correct class above the others, independently of
+the decision threshold. Confusion matrices are row-normalised so that the diagonal shows the recall
+of each class.
+
+To look inside the deep models, we compute Grad-CAM maps~\cite{selvaraju2017gradcam} on the last
+convolutional block of the CNN, which highlight the time--frequency regions that increase the score of
+the predicted class, and project the CNN and AST embeddings of all out-of-fold clips to two dimensions
+with t-SNE~\cite{vandermaaten2008tsne}. Finally, we record the training time per fold, the inference
+time per clip and the size of each model.
+
+\subsection{Implementation}
+The experiments run in a single Google Colab notebook on an NVIDIA T4 GPU. Audio processing uses
+librosa~\cite{mcfee2015librosa} and torchaudio, the classical models scikit-learn~\cite{pedregosa2011sklearn},
+the deep models PyTorch~\cite{paszke2019pytorch} and, for AST, the Hugging Face Transformers
+library~\cite{wolf2020transformers}. All random generators are seeded (seed 42, plus the fold
+number for the deep models). The notebook downloads ESC-50 from its official repository, trains the
+four models, saves every figure and table used in this paper and launches an interactive Gradio demo.
+
+%---------------------------------------------------------------------------------------------------
+\section{Results Presentation and Discussion}\label{sec:results}
+
+\begin{table}[t]
+\centering
+\caption{Results of the four models on ESC-50 (out-of-fold predictions over the five official folds;
+precision, recall and F1 macro-averaged over 50 classes, in \%).}
+\label{tab:metrics}
+\begin{tabular}{lcccccc}
+\toprule
+Model & Accuracy & Fold mean $\pm$ std & Precision & Recall & F1 & AUC (macro)\\
+\midrule
+\metricsrows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overall Performance}
+\yaz{Table~\ref{tab:metrics}, Fig.~\ref{fig:bar}.}
+
+\begin{figure}[t]
+\centering
+\fig{fig03_metrics_bar.png}{\textwidth}
+\caption{Accuracy, precision, recall and F1-score of the four models.}
+\label{fig:bar}
+\end{figure}
+
+\subsection{Confusion Matrices}
+\yaz{Figs.~\ref{fig:cmcat} and \ref{fig:cmfull}; hardest classes (Fig.~\ref{fig:f1}) and most
+confused pairs (Fig.~\ref{fig:pairs}).}
+
+\begin{figure}[t]
+\centering
+\fig{fig04_confusion_categories.png}{\textwidth}
+\caption{Confusion matrices at the level of the five major categories (row-normalised).}
+\label{fig:cmcat}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\fig{fig05_confusion_1_random_forest.png}{0.49\textwidth}\hfill
+\fig{fig05_confusion_2_svm.png}{0.49\textwidth}\\[4pt]
+\fig{fig05_confusion_3_cnn.png}{0.49\textwidth}\hfill
+\fig{fig05_confusion_4_ast.png}{0.49\textwidth}
+\caption{50-class confusion matrices (row-normalised): Random Forest, SVM, CNN and AST.}
+\label{fig:cmfull}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\fig{fig08_f1_per_class.png}{0.6\textwidth}
+\caption{Per-class F1-score of each model, hardest classes first.}
+\label{fig:f1}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\fig{fig09_confused_pairs.png}{\textwidth}
+\caption{The ten most frequent confusions (true $\rightarrow$ predicted).}
+\label{fig:pairs}
+\end{figure}
+
+\subsection{ROC Analysis}
+\yaz{Figs.~\ref{fig:roc} and \ref{fig:roccmp}.}
+
+\begin{figure}[t]
+\centering
+\fig{fig06_roc_per_model.png}{\textwidth}
+\caption{One-vs-rest ROC curves: micro and macro average over 50 classes and one curve per major category.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\fig{fig07_roc_comparison.png}{\textwidth}
+\caption{Micro-average ROC curves of the four models (right: low false-positive region).}
+\label{fig:roccmp}
+\end{figure}
+
+\subsection{Training Behaviour of the Deep Models}
+\yaz{Fig.~\ref{fig:curves}.}
+
+\begin{figure}[t]
+\centering
+\fig{fig10_training_curves.png}{\textwidth}
+\caption{Held-out accuracy per epoch for each fold and mean training loss.}
+\label{fig:curves}
+\end{figure}
+
+\subsection{What Do the Models Listen To?}
+\yaz{Grad-CAM (Fig.~\ref{fig:gradcam}) and t-SNE (Fig.~\ref{fig:tsne}).}
+
+\begin{figure}[t]
+\centering
+\fig{fig11_gradcam.png}{\textwidth}
+\caption{Grad-CAM maps of the CNN on clips from the last test fold.}
+\label{fig:gradcam}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\fig{fig12_tsne.png}{\textwidth}
+\caption{t-SNE projection of CNN (left) and AST (right) embeddings, coloured by major category.}
+\label{fig:tsne}
+\end{figure}
+
+\subsection{Efficiency}
+\begin{table}[t]
+\centering
+\caption{Cost of each model (training time per fold and inference time per clip on the \Device{}).}
+\label{tab:eff}
+\begin{tabular}{lcccc}
+\toprule
+Model & Accuracy (\%) & Training (s/fold) & Inference (ms/clip) & Size (MB)\\
+\midrule
+\efficiencyrows
+\bottomrule
+\end{tabular}
+\end{table}
+\yaz{Table~\ref{tab:eff}, Fig.~\ref{fig:eff}.}
+
+\begin{figure}[t]
+\centering
+\fig{fig13_efficiency.png}{0.7\textwidth}
+\caption{Accuracy against inference time per clip; bubble area is proportional to model size.}
+\label{fig:eff}
+\end{figure}
+
+%---------------------------------------------------------------------------------------------------
+\section{Comparison with Existing Works}\label{sec:comparison}
+\yaz{Table of published ESC-50 results (verified from the ESC-50 repository and the papers) next to
+ours; Fig.~\ref{fig:lit}.}
+
+\begin{figure}[t]
+\centering
+\fig{fig14_literature_comparison.png}{0.85\textwidth}
+\caption{Our models against published ESC-50 results and human accuracy.}
+\label{fig:lit}
+\end{figure}
+
+%---------------------------------------------------------------------------------------------------
+\section{Conclusion and Limitations}\label{sec:conclusion}
+\yaz{Answers to Q1--Q4; limitations: small dataset, clean single-source clips, class-dependent
+pre-processing in some Freesound clips (noted by the dataset author), AudioSet already covers
+the ESC-50 classes, single run per fold (no repeated seeds), limited hyperparameter search; future work.}
+
+\section*{Dataset Link}
+ESC-50: \url{https://github.com/karolpiczak/ESC-50} (Creative Commons Attribution Non-Commercial 3.0).
+
+\section*{Code Availability}
+\yaz{Colab notebook / GitHub link.}
+
+\section*{Use of AI Tools}
+\yaz{State how AI assistants were used (code and draft text), as required by the course rules.}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

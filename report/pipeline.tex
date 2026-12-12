@@ -1,0 +1,66 @@
+% Benchmark pipeline (TikZ). Needs \usepackage{tikz} and \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, text width=#1, inner sep=2pt, fill=white},
+  box/.default=25mm,
+  data/.style={box=#1, fill=gray!12}, data/.default=25mm,
+  feat/.style={box=#1, fill=yellow!15}, feat/.default=31mm,
+  ml/.style={box=#1, fill=teal!15}, ml/.default=21mm,
+  dl/.style={box=#1, fill=orange!20}, dl/.default=21mm,
+  eval/.style={box=#1, fill=blue!10, minimum height=7mm}, eval/.default=30mm,
+  arr/.style={-{Stealth[length=1.6mm]}, thick},
+  group/.style={draw, dashed, rounded corners=3pt, inner sep=2.2mm},
+  lbl/.style={font=\scriptsize\bfseries, anchor=south west, inner sep=1pt}
+]
+% 1. data
+\node[data] (esc)  at (0, 0)    {ESC-50\\2{,}000 clips $\times$ 5\,s\\50 classes, 5 folds};
+\node[box]  (load) at (0, -1.9) {Load, mix to mono,\\resample to 16\,kHz,\\pad/crop to 5\,s};
+\draw[arr] (esc) -- (load);
+
+% 2. representations
+\node[feat] (hand) at (3.55, 0.35)  {Hand-crafted vector (210)\\MFCC, $\Delta$MFCC, spectral\\stats, contrast, chroma};
+\node[feat] (mel)  at (3.55, -1.9)  {Log-mel spectrogram\\128 bands $\times$ 251 frames\\+ SpecAugment, mixup};
+\node[feat] (fb)   at (3.55, -4.15) {Kaldi filterbank\\1024 frames $\times$ 128 bins\\(AST input)};
+\draw[arr] (load.east) -- ++(0.3,0) |- (hand.west);
+\draw[arr] (load.east) -- (mel.west);
+\draw[arr] (load.east) -- ++(0.3,0) |- (fb.west);
+
+% 3. models
+\node[ml] (rf)  at (6.85, 0.85)  {Random Forest\\500 trees};
+\node[ml] (svm) at (6.85, -0.25) {SVM\\RBF kernel};
+\node[dl] (cnn) at (6.85, -1.9)  {CNN\\from scratch};
+\node[dl] (ast) at (6.85, -4.15) {AST\\AudioSet-pretrained,\\fine-tuned};
+\draw[arr] (hand.east) -- ++(0.25,0) |- (rf.west);
+\draw[arr] (hand.east) -- ++(0.25,0) |- (svm.west);
+\draw[arr] (mel) -- (cnn);
+\draw[arr] (fb) -- (ast);
+
+% 4. protocol
+\node[box=20mm, fill=gray!6, minimum height=52mm] (cv) at (9.45, -1.65)
+  {Official 5-fold\\cross-validation\\[2pt] train on 4 folds,\\test on the 5th\\[2pt] $\Rightarrow$ one\\out-of-fold\\prediction\\per clip};
+\foreach \m in {rf,svm,cnn,ast} \draw[arr] (\m.east) -- (\m.east -| cv.west);
+
+% 5. evaluation
+\node[eval] (met) at (12.4, 0.75)  {Accuracy, precision,\\recall, F1 (macro)};
+\node[eval] (cm)  at (12.4, -0.3)  {Confusion matrices\\(50 classes, 5 categories)};
+\node[eval] (roc) at (12.4, -1.35) {ROC curves, AUC\\(one-vs-rest)};
+\node[eval] (xai) at (12.4, -2.4)  {Grad-CAM, t-SNE\\embeddings};
+\node[eval] (eff) at (12.4, -3.45) {Inference time,\\model size};
+\node[eval] (lit) at (12.4, -4.5)  {Comparison with\\published work};
+\foreach \e in {met,cm,roc,xai,eff,lit} \draw[arr] (cv.east |- \e.west) -- (\e.west);
+
+\node[box=30mm, fill=red!10, minimum height=7mm] (demo) at (12.4, -5.7) {Interactive demo\\(Gradio, Colab)};
+\draw[arr] (lit) -- (demo);
+
+% groups
+\begin{scope}[on background layer]
+  \node[group, fit=(esc)(load)] (g1) {};
+  \node[group, fit=(hand)(fb)] (g2) {};
+  \node[group, fit=(rf)(ast)] (g3) {};
+  \node[group, fit=(met)(demo)] (g4) {};
+\end{scope}
+\node[lbl] at (g1.north west) {1 Data};
+\node[lbl] at (g2.north west) {2 Features};
+\node[lbl] at (g3.north west) {3 Models};
+\node[lbl] at (g4.north west) {4 Evaluation};
+\end{tikzpicture}
