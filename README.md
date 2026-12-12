@@ -9,6 +9,7 @@ scratch and a fine-tuned Audio Spectrogram Transformer), on Google Colab.
 | `notebooks/esc50_sound_classification.ipynb` | the simulation file (run this on Colab) |
 | `notebooks/esc50_sound_classification.py` | the same notebook as a script (cells marked `# %%`) |
 | `report/` | Springer LNCS report (`main.tex`, `pipeline.tex`, `references.bib`) |
+| `slides/` | Beamer slides (`slides.tex`, `slides.pdf`) and the video script (`VIDEO_SCRIPT.md`) |
 | `tools/` | notebook builder and the script that turns results into LaTeX |
 | `results/` | outputs of the Colab run (unzipped `esc50_outputs.zip`) |
 | `data/` | local copy of ESC-50 (not committed) |

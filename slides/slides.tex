@@ -1,0 +1,397 @@
+% ESC-50 sound classification - Visual Programming presentation (Beamer, 16:9).
+% Build from slides/: pdflatex slides.tex (twice). Numbers come from ../report/numbers.tex
+% (tools/report_numbers.py); figures from ../report/figures.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shadows,calc}
+\graphicspath{{../report/figures/}}
+\input{../report/numbers.tex}
+
+% ------------------------------------------------------------------ theme
+\definecolor{ink}{HTML}{1D2B36}
+\definecolor{teal}{HTML}{1F8A84}
+\definecolor{coral}{HTML}{E76F51}
+\definecolor{sand}{HTML}{E9C46A}
+\definecolor{soft}{HTML}{E7F2F1}
+\definecolor{ink2}{HTML}{5B6670}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\setbeamertemplate{itemize item}{\color{teal}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{coral}\scriptsize$\bullet$}
+\setbeamertemplate{frametitle}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ink] (current page.north west) rectangle ([yshift=-1.05cm]current page.north east);
+    \fill[teal] ([yshift=-1.05cm]current page.north west) rectangle ([yshift=-1.12cm]current page.north east);
+    \node[anchor=west,text=white,font=\Large\bfseries] at ([xshift=.55cm,yshift=-.53cm]current page.north west) {\insertframetitle};
+    \node[anchor=east,text=soft,font=\scriptsize] at ([xshift=-.55cm,yshift=-.53cm]current page.north east) {\insertframesubtitle};
+  \end{tikzpicture}\vskip.9cm}
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,font=\tiny,text=ink2] at ([xshift=.4cm,yshift=.15cm]current page.south west)
+      {Listening Machines: ESC-50 \,·\, Visual Programming \,·\, Rabia Demir};
+    \node[anchor=south east,font=\tiny\bfseries,text=teal] at ([xshift=-.4cm,yshift=.15cm]current page.south east)
+      {\insertframenumber/\inserttotalframenumber};
+  \end{tikzpicture}}
+\setbeamercolor{block title}{bg=ink,fg=white}
+\setbeamercolor{block body}{bg=soft,fg=ink}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\newcommand{\shot}[2]{\tikz\node[inner sep=2pt,fill=white,draw=ink!20,line width=.4pt,drop shadow={opacity=.15,shadow xshift=.6mm,shadow yshift=-.6mm}]{\includegraphics[width=#2]{#1}};}
+\newcommand{\bignum}[3][teal]{\begin{tikzpicture}\node[fill=soft,rounded corners=3pt,minimum width=2.7cm,minimum height=1.45cm,align=center]
+  {{\LARGE\bfseries\color{#1}#2}\\[1pt]{\scriptsize\color{ink2}#3}};\end{tikzpicture}}
+\newcommand{\pill}[2]{\tikz[baseline=(p.base)]\node[fill=#1,text=white,rounded corners=5pt,inner sep=2.2pt,font=\scriptsize\bfseries](p){#2};}
+\tikzset{
+  card/.style={draw=#1,line width=1pt,fill=white,rounded corners=4pt,text width=3.1cm,
+    align=left,inner sep=7pt,anchor=north},
+  tag/.style={fill=#1,text=white,rounded corners=4pt,font=\scriptsize\bfseries,inner sep=2.5pt,anchor=west}}
+
+\begin{document}
+
+% ================================================================== 1 title
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ink] (current page.south west) rectangle (current page.north east);
+  % a stylised spectrogram: bars of varying height
+  \foreach \i in {0,...,63} {
+    \pgfmathsetmacro{\h}{0.25+1.6*abs(sin(\i*23))*abs(cos(\i*7))}
+    \pgfmathsetmacro{\c}{mod(\i,3)==0 ? 100 : 55}
+    \fill[teal!\c] ([xshift=\i*0.255cm+0.3cm,yshift=0.35cm]current page.south west) rectangle ++(0.17,\h);
+  }
+  \node[anchor=north west,text=white,font=\Huge\bfseries,align=left] at ([xshift=.9cm,yshift=-1.3cm]current page.north west)
+    {Listening Machines};
+  \node[anchor=north west,text=soft,font=\Large,align=left,text width=13cm] at ([xshift=.9cm,yshift=-2.55cm]current page.north west)
+    {Classical machine learning vs.\ deep learning for environmental sound classification on ESC-50};
+  \node[anchor=north west,text=sand,font=\normalsize\bfseries,align=left] at ([xshift=.9cm,yshift=-4.35cm]current page.north west)
+    {Rabia Demir \,·\, 22092090028};
+  \node[anchor=north west,text=soft,font=\small,align=left] at ([xshift=.9cm,yshift=-4.95cm]current page.north west)
+    {Visual Programming \,·\, Instructor: Mohanad Y.\ S.\ Alayedi\\Department of Computer Engineering, Haliç University};
+\end{tikzpicture}
+\end{frame}}
+
+% ================================================================== 2 motivation
+\begin{frame}{Why teach machines to listen?}{Motivation}
+\begin{columns}[T]
+\begin{column}{.52\textwidth}\small
+\begin{itemize}\setlength\itemsep{5pt}
+\item Dog, rain, siren, breaking glass: people recognise them instantly.
+\item \textbf{Uses:} smart-city noise monitoring, security, smart homes, alerts for
+  hearing-impaired people, wildlife monitoring.
+\item \textbf{Why it is hard:}
+  \begin{itemize}
+  \item no grammar like speech, no rhythm like music
+  \item similar classes: crackling fire $\approx$ frying $\approx$ rain
+  \item little labelled data: 40 clips per class
+  \end{itemize}
+\end{itemize}
+\end{column}
+\begin{column}{.45\textwidth}
+\begin{block}{Task}
+Given a \textbf{5-second clip}, decide which of \textbf{50 sound classes} it contains.
+\end{block}
+\vspace{6pt}
+\begin{block}{Our question}
+How far do \textbf{classical machine learning} models go, and what do \textbf{deep learning} models
+add, under exactly the same protocol?
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 3 dataset
+\begin{frame}{The dataset: ESC-50}{Piczak, ACM Multimedia 2015}
+\begin{columns}[c]
+\begin{column}{.36\textwidth}\small
+\begin{itemize}\setlength\itemsep{4pt}
+\item \textbf{2{,}000} clips $\times$ \textbf{5\,s}, from Freesound.org
+\item \textbf{50 classes}, exactly \textbf{40} clips each (balanced, chance = 2\,\%)
+\item \textbf{5 categories}: animals, natural, human, interior, exterior
+\item \textbf{5 official folds}: parts of one recording never split
+\item Human listeners: \textbf{81.3\,\%}
+\end{itemize}
+\end{column}
+\begin{column}{.62\textwidth}
+\centering\shot{fig01_examples.png}{.86\textwidth}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 4 questions + contributions
+\begin{frame}{Research questions and contributions}{Problem statement}
+\begin{columns}[T]
+\begin{column}{.48\textwidth}
+\textbf{\color{teal}Four questions}\\[4pt]
+\begin{enumerate}\setlength\itemsep{5pt}
+\item[Q1] How far do \textbf{hand-crafted features} + classical classifiers go?
+\item[Q2] How much does a \textbf{CNN trained from scratch} gain?
+\item[Q3] What does \textbf{large-scale pretraining} add?
+\item[Q4] Beyond accuracy: \textbf{errors, explanations, cost}?
+\end{enumerate}
+\end{column}
+\begin{column}{.5\textwidth}
+\textbf{\color{coral}Contributions}\\[4pt]
+\begin{itemize}\setlength\itemsep{4pt}\small
+\item 2 ML + 2 DL models, \textbf{one protocol}, out-of-fold predictions for all 2{,}000 clips
+\item a 210-feature set that beats the original classical baselines
+\item full metrics: accuracy, P/R/F1, confusion matrices, ROC/AUC
+\item Grad-CAM, t-SNE and a cost analysis
+\item one reproducible \textbf{Colab notebook} + an \textbf{interactive demo}
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 5 pipeline
+\begin{frame}{Proposed methodology: the pipeline}{One Colab notebook, T4 GPU}
+\centering
+\resizebox{\textwidth}{!}{\input{../report/pipeline.tex}}
+\end{frame}
+
+% ================================================================== 6 features
+\begin{frame}{Three ways to describe a sound}{Pre-processing: 16 kHz, mono, exactly 5 s}
+\begin{columns}[c]
+\begin{column}{.47\textwidth}\small
+\begin{itemize}\setlength\itemsep{5pt}
+\item \pill{teal}{ML} \textbf{Hand-crafted vector (210)}\\
+  {\small 40 MFCCs + deltas, spectral centroid, bandwidth, roll-off, flatness, ZCR, RMS, contrast,
+  chroma; mean and std over time}
+\item \pill{coral}{CNN} \textbf{Log-mel spectrogram}\\
+  {\small 128 mel bands $\times$ 251 frames: the sound as an image}
+\item \pill{coral}{AST} \textbf{Filterbank}\\
+  {\small 1{,}024 $\times$ 128, as the pretrained model expects}
+\end{itemize}
+\end{column}
+\begin{column}{.51\textwidth}
+\centering\shot{fig02_category_profiles.png}{.97\textwidth}\\[2pt]
+{\scriptsize\color{ink2}Categories differ on average, classes inside a category much less.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 7 models
+\begin{frame}{Four models}{2 classical machine learning + 2 deep learning}
+\centering
+\begin{tikzpicture}
+\foreach \x/\c/\t/\h/\b [count=\k] in {
+  0/teal/ML-1/Random Forest/{500 decision trees on the 210 features; the class probabilities are the averaged votes.},
+  3.75/teal/ML-2/SVM/{RBF kernel, $C=10$, standardised features, Platt scaling for probabilities.},
+  7.5/coral/DL-1/CNN/{Trained from scratch. 4 convolutional blocks (32--256 filters), 1.2\,M parameters; SpecAugment, mixup; 60 epochs.},
+  11.25/coral/DL-2/AST/{Audio Spectrogram Transformer pretrained on AudioSet (2\,M clips); new 50-class head; fine-tuned 4 epochs.}} {
+  \node[card=\c] (c\k) at (\x,0) {\parbox[t][3.5cm][t]{3.1cm}{\raggedright\vspace{6pt}{\bfseries\large \h}\\[6pt]{\small\color{ink2}\b}}};
+  \node[tag=\c,anchor=center] at (c\k.north) {\t};
+}
+\end{tikzpicture}
+\vspace{8pt}
+
+{\small Protocol: \textbf{official 5-fold cross-validation} --- train on 4 folds, test on the 5th, five times.}
+\end{frame}
+
+% ================================================================== 8 headline
+\begin{frame}{Results at a glance}{Accuracy on all 2,000 clips (out-of-fold)}
+\centering
+\bignum[teal]{\AccRF\,\%}{Random Forest}\hspace{4pt}
+\bignum[teal]{\AccSVM\,\%}{SVM}\hspace{4pt}
+\bignum[coral]{\AccCNN\,\%}{CNN}\hspace{4pt}
+\bignum[coral]{\AccAST\,\%}{AST}\\[12pt]
+\begin{tikzpicture}
+  \def\s{0.105}
+  \draw[ink2!40] (0,0) -- (10.5,0);
+  \foreach \x in {0,20,40,60,80,100} {\draw[ink2!40] (\x*\s,0) -- ++(0,-.08) node[below,font=\tiny,text=ink2]{\x\,\%};}
+  \fill[teal]  (0,1.55) rectangle (\AccRF*\s,1.85);   \node[left,font=\scriptsize] at (0,1.7) {Random Forest};
+  \fill[teal!60] (0,1.15) rectangle (\AccSVM*\s,1.45); \node[left,font=\scriptsize] at (0,1.3) {SVM};
+  \fill[coral!70] (0,.75) rectangle (\AccCNN*\s,1.05); \node[left,font=\scriptsize] at (0,.9) {CNN};
+  \fill[coral] (0,.35) rectangle (\AccAST*\s,.65);    \node[left,font=\scriptsize] at (0,.5) {AST};
+  \draw[ink,dashed,thick] (81.3*\s,0) -- (81.3*\s,2.1) node[above,font=\scriptsize\bfseries]{human 81.3\,\%};
+\end{tikzpicture}\\[4pt]
+{\small Both deep models beat human listeners; the ranking holds in \textbf{every one of the 5 folds}.}
+\end{frame}
+
+% ================================================================== 9 metrics
+\begin{frame}{Accuracy, precision, recall, F1}{Macro averages over 50 classes}
+\begin{columns}[c]
+\begin{column}{.5\textwidth}
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Acc. & P & R & F1\\
+\midrule
+RF  & \AccRF  & \PrecRF  & \RecRF  & \FoneRF\\
+SVM & \AccSVM & \PrecSVM & \RecSVM & \FoneSVM\\
+CNN & \AccCNN & \PrecCNN & \RecCNN & \FoneCNN\\
+AST & \textbf{\AccAST} & \textbf{\PrecAST} & \textbf{\RecAST} & \textbf{\FoneAST}\\
+\bottomrule
+\end{tabular}\\[8pt]
+\begin{itemize}\small\setlength\itemsep{3pt}
+\item Balanced data: P, R, F1 $\approx$ accuracy
+\item Fold std: only \FoldStdRF, \FoldStdSVM, \FoldStdCNN, \FoldStdAST{} points
+\item Worst AST fold (\FoldMinAST) $>$ best CNN fold (\FoldMaxCNN)
+\end{itemize}
+\end{column}
+\begin{column}{.5\textwidth}
+\centering\shot{fig03_metrics_bar.png}{\textwidth}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 10 confusion
+\begin{frame}{Confusion matrices}{Major-category level (row-normalised)}
+\centering\shot{fig04_confusion_categories.png}{.98\textwidth}\\[6pt]
+\begin{columns}[T]
+\begin{column}{.48\textwidth}\small
+\begin{itemize}
+\item Classical models: 68--70\,\% right category, errors spread everywhere
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}\small
+\begin{itemize}
+\item AST: 97\,\%; 43\,\% of its few errors stay inside the right category
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 11 hard classes
+\begin{frame}{Which sounds are hard?}{Per-class F1 and the most frequent confusions}
+\begin{columns}[c]
+\begin{column}{.3\textwidth}
+\centering\shot{fig08_f1_per_class.png}{.78\textwidth}
+\end{column}
+\begin{column}{.68\textwidth}
+\begin{itemize}\small\setlength\itemsep{4pt}
+\item \textbf{Short clicks} (mouse click, door creak, water drops): F1 0.11--0.21 for RF/SVM ---
+  a clip-level average cannot describe a few clicks in silence. The CNN: 0.69--0.87.
+\item \textbf{Machine and weather noise} is hardest for everyone: helicopter, washing machine,
+  wind, engine.
+\item AST mistakes sound reasonable: \ConfITrue{} $\to$ \ConfIPred, \ConfIITrue{} $\to$ \ConfIIPred.
+\end{itemize}
+\centering\shot{fig09_confused_pairs.png}{.95\textwidth}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 12 ROC
+\begin{frame}{ROC curves}{One-vs-rest, micro average}
+\begin{columns}[c]
+\begin{column}{.62\textwidth}
+\centering\shot{fig07_roc_comparison.png}{\textwidth}
+\end{column}
+\begin{column}{.36\textwidth}
+\begin{itemize}\small\setlength\itemsep{5pt}
+\item Macro AUC: RF \AucMacroRF, SVM \AucMacroSVM, CNN \AucMacroCNN, AST \AucMacroAST
+\item Classical models rank well even when wrong: true class in their \textbf{top 5} for 83--84\,\% of clips
+\item At 1\,\% false positives: AST finds $\approx$99\,\%, CNN $\approx$93\,\%, classical $<$60\,\%
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 13 training
+\begin{frame}{How the deep models learn}{Held-out accuracy per epoch, 5 folds}
+\centering\shot{fig10_training_curves.png}{.95\textwidth}\\[6pt]
+{\small CNN: from chance to $\approx$84\,\% in 60 epochs. \quad AST: already 88--94\,\% after one epoch
+--- pretraining did most of the work.}
+\end{frame}
+
+% ================================================================== 14 explainability
+\begin{frame}{What does the CNN listen to?}{Grad-CAM: red = most important for the decision}
+\centering\shot{fig11_gradcam.png}{.86\textwidth}\\[4pt]
+{\small Dog: the individual barks, not the silence. \quad Siren $\to$ ``cow'': only the rising onset was used.}
+\end{frame}
+
+\begin{frame}{What did the models learn?}{t-SNE, one test fold}
+\centering\shot{fig12_tsne.png}{.82\textwidth}\\[4pt]
+{\small AST: tight, separate clusters, similar categories close together --- without ever being told
+the categories.}
+\end{frame}
+
+% ================================================================== 15 efficiency
+\begin{frame}{Is the best model also practical?}{Cost per model}
+\begin{columns}[c]
+\begin{column}{.5\textwidth}
+\centering\shot{fig13_efficiency.png}{\textwidth}
+\end{column}
+\begin{column}{.48\textwidth}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Model & Acc. & ms/clip & MB\\
+\midrule
+RF  & \AccRF  & \InferRF  & \SizeRF\\
+SVM & \AccSVM & \InferSVM & \SizeSVM\\
+CNN & \AccCNN & \InferCNN & \SizeCNN\\
+AST & \AccAST & \InferAST & \SizeAST\\
+\bottomrule
+\end{tabular}\\[8pt]
+\begin{itemize}\small\setlength\itemsep{3pt}
+\item \textbf{CNN = best trade-off}: 70$\times$ smaller, 40$\times$ faster than AST, $-$10 points
+\item AST: most accurate, 345\,MB
+\item Surprise: the random forest is 239\,MB
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 16 literature
+\begin{frame}{Comparison with existing works}{Same dataset, same 5 folds}
+\begin{columns}[c]
+\begin{column}{.6\textwidth}
+\centering\shot{fig14_literature_comparison.png}{\textwidth}
+\end{column}
+\begin{column}{.38\textwidth}
+\begin{itemize}\small\setlength\itemsep{5pt}
+\item Classical: \textbf{+13.5 / +14.5} points over the 2015 baselines --- better features, same classifiers
+\item CNN: \textbf{+20} over Piczak's CNN, close to EnvNet-v2 (84.9\,\%)
+\item AST: about 1 point below the paper (95.6\,\%) with only 4 epochs per fold
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================== 17 conclusion
+\begin{frame}{Conclusion and limitations}
+\begin{columns}[T]
+\begin{column}{.5\textwidth}
+\begin{block}{Answers}
+\small
+\textbf{Q1} Classical: \AccSVM--\AccRF\,\%, fail on short clicks\\[2pt]
+\textbf{Q2} CNN from scratch: \AccCNN\,\%, above humans\\[2pt]
+\textbf{Q3} Pretrained AST: \AccAST\,\%\\[2pt]
+\textbf{Q4} Machine/weather noise hardest; CNN listens to the events; CNN is the best trade-off
+\end{block}
+\end{column}
+\begin{column}{.47\textwidth}
+\begin{block}{Limitations}
+\small
+\begin{itemize}
+\item small, clean clips with one sound
+\item some clips pre-processed per class
+\item AudioSet already contains these classes
+\item one run per fold, little tuning
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\vspace{8pt}
+{\small\textbf{Next:} noise robustness, real-world recordings, distilling AST into a small model.}
+\end{frame}
+
+% ================================================================== 18 demo / thanks
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ink] (current page.south west) rectangle (current page.north east);
+  \node[text=white,font=\Huge\bfseries] at ([yshift=1.2cm]current page.center) {Live demo: What is this sound?};
+  \node[text=soft,font=\large,align=center] at ([yshift=-.1cm]current page.center)
+    {Four models classify the same clip side by side\\in Google Colab --- pick a clip or upload your own.};
+  \node[text=sand,font=\Large\bfseries] at ([yshift=-1.7cm]current page.center) {Thank you!};
+  \node[text=soft,font=\scriptsize] at ([yshift=-2.5cm]current page.center)
+    {Dataset: github.com/karolpiczak/ESC-50 \,·\, Rabia Demir, Haliç University};
+\end{tikzpicture}
+\end{frame}}
+
+\end{document}

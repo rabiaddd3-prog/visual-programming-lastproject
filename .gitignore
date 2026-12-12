@@ -10,3 +10,11 @@ report/*.out
 report/*.bbl
 report/*.fdb_latexmk
 report/*.fls
+slides/*.aux
+slides/*.log
+slides/*.nav
+slides/*.out
+slides/*.snm
+slides/*.toc
+slides/*.fls
+slides/*.fdb_latexmk
