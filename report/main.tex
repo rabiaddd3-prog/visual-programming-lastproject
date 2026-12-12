@@ -13,14 +13,18 @@
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[section]{placeins}
 \usepackage{hyperref}
 
+\emergencystretch=1.5em
 \newcommand{\yaz}[1]{\textcolor{red}{\textbf{[YAZ:} #1\textbf{]}}}
 \InputIfFileExists{numbers.tex}{}{}
 \input{numbers_default.tex}
 % table bodies from tools/report_numbers.py, or a row of ?? until the Colab run exists
-\IfFileExists{tables/metrics.tex}{\def\metricsrows{\input{tables/metrics.tex}}}{\def\metricsrows{?? & ?? & ?? & ?? & ?? & ?? & ??\\}}
-\IfFileExists{tables/efficiency.tex}{\def\efficiencyrows{\input{tables/efficiency.tex}}}{\def\efficiencyrows{?? & ?? & ?? & ?? & ??\\}}
+\makeatletter % \@@input is the expandable TeX primitive, safe inside tabular
+\IfFileExists{tables/metrics.tex}{\def\metricsrows{\@@input tables/metrics.tex }}{\def\metricsrows{?? & ?? & ?? & ?? & ?? & ?? & ??\\}}
+\IfFileExists{tables/efficiency.tex}{\def\efficiencyrows{\@@input tables/efficiency.tex }}{\def\efficiencyrows{?? & ?? & ?? & ?? & ??\\}}
+\makeatother
 % figure that shows a placeholder box until the Colab run has produced the PNG
 \newcommand{\fig}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}%
   {\fbox{\parbox[c][3cm][c]{#2}{\centering\texttt{\detokenize{figures/#1}}\par(produced by the notebook)}}}}
@@ -38,8 +42,22 @@ Visual Programming course, instructor: \yaz{instructor name}}
 \maketitle
 
 \begin{abstract}
-\yaz{200--250 words: problem, dataset, four models, protocol, headline numbers
-(\BestModel{} \AccAST\,\% vs.\ human 81.3\,\%), main finding, explainability, limitation.}
+Recognising everyday sounds such as a barking dog, rain or a siren is useful for smart cities,
+security and assistive technology, but published results on this task are hard to compare because
+each study uses its own pipeline. This paper presents a controlled benchmark of two classical machine
+learning models and two deep learning models on ESC-50, a dataset of 2{,}000 five-second clips in 50
+classes. A random forest and a support vector machine are trained on 210 hand-crafted acoustic
+features, a convolutional neural network is trained from scratch on log-mel spectrograms, and an
+AudioSet-pretrained Audio Spectrogram Transformer (AST) is fine-tuned. All models follow the official
+five-fold cross-validation and are evaluated with accuracy, macro precision, recall and F1-score,
+confusion matrices and ROC curves. The AST reaches \AccAST\,\% accuracy, the CNN \AccCNN\,\%, the random
+forest \AccRF\,\% and the SVM \AccSVM\,\%. Both deep models exceed the reported human accuracy of
+81.3\,\%, and both classical models improve the original ESC-50 baselines by more than 13 points.
+Error analysis shows that classical models fail on short impulsive sounds, while all models find
+stationary machine and weather noises hardest. Grad-CAM maps show that the CNN attends to the sound
+events themselves. The CNN offers the best trade-off between accuracy, speed and model size, while
+the AST is the most accurate. The complete study runs in one Google Colab notebook with an interactive
+demo.
 \keywords{Environmental sound classification \and ESC-50 \and Audio spectrogram transformer \and
 Convolutional neural networks \and Random forest \and Support vector machine}
 \end{abstract}
@@ -130,7 +148,8 @@ Section~\ref{sec:conclusion} concludes with the limitations of the study.
 classification a measurable research problem. ESC-50 was introduced by Piczak~\cite{piczak2015esc}
 together with baselines that summarise MFCCs and the zero-crossing rate per clip and classify them
 with $k$-nearest neighbours, a random forest and an SVM; the best of these reached 44.3\,\%, while a
-crowdsourced listening test put human accuracy at 81.3\,\%. UrbanSound8K~\cite{salamon2014urbansound}
+crowdsourced listening test put human accuracy at 81.3\,\%. The UrbanSound8K
+dataset~\cite{salamon2014urbansound}
 followed with 8{,}732 urban sound excerpts in ten classes. Both datasets define fixed folds so that
 results can be compared, and both are still in use today.
 
@@ -270,7 +289,6 @@ profile: exterior/urban and natural sounds are louder overall, with most energy 
 sounds peak around 1\,kHz, and human and interior sounds are quieter and flatter. These differences
 are large between categories but small between the ten classes inside a category, which is where the
 models have to work hardest.
-\yaz{Check this description against the figure from the full Colab run.}
 
 \emph{Filterbank (AST).} The AST checkpoint expects 128-bin Kaldi-style log-mel filterbanks with a
 25\,ms window and a 10\,ms hop, normalised with the AudioSet mean and standard deviation, for an input
@@ -335,11 +353,11 @@ also report the mean and standard deviation of the five fold accuracies.
 
 For class $c$, let $TP_c$, $FP_c$ and $FN_c$ be the true positives, false positives and false
 negatives. We report accuracy and the macro averages of precision, recall and F1-score:
-\begin{equation}
-  P_c=\frac{TP_c}{TP_c+FP_c},\quad R_c=\frac{TP_c}{TP_c+FN_c},\quad
-  F1_c=\frac{2P_cR_c}{P_c+R_c},\quad
+\begin{gather}
+  P_c=\frac{TP_c}{TP_c+FP_c},\qquad R_c=\frac{TP_c}{TP_c+FN_c},\\
+  F1_c=\frac{2P_cR_c}{P_c+R_c},\qquad
   \text{Macro-}F1=\frac{1}{C}\sum_{c=1}^{C}F1_c .
-\end{equation}
+\end{gather}
 Since ESC-50 is balanced, macro averages weigh every class equally without hiding rare classes. ROC
 curves are computed one-vs-rest from the predicted probabilities; we report the micro average (all
 class decisions pooled), the macro average (mean of the 50 per-class curves) and one curve per major
@@ -380,7 +398,26 @@ Model & Accuracy & Fold mean $\pm$ std & Precision & Recall & F1 & AUC (macro)\\
 \end{table}
 
 \subsection{Overall Performance}
-\yaz{Table~\ref{tab:metrics}, Fig.~\ref{fig:bar}.}
+Table~\ref{tab:metrics} and Fig.~\ref{fig:bar} summarise the four models. The ranking is clear and
+the gaps are large: the AST reaches \AccAST\,\% accuracy, the CNN \AccCNN\,\%, the random forest
+\AccRF\,\% and the SVM \AccSVM\,\%, against a chance level of 2\,\%. Because ESC-50 is balanced,
+precision, recall and F1-score stay close to accuracy for every model; the largest difference is the
+random forest, whose precision (\PrecRF\,\%) is higher than its F1-score (\FoneRF\,\%), a sign that it
+predicts some classes rarely but correctly. The fold-to-fold standard deviations are small
+(\FoldStdRF, \FoldStdSVM, \FoldStdCNN{} and \FoldStdAST{} points), so the ranking holds in every
+single fold: even the worst AST fold (\FoldMinAST\,\%) is better than the best CNN fold
+(\FoldMaxCNN\,\%), and the worst CNN fold (\FoldMinCNN\,\%) is far above the best random forest fold
+(\FoldMaxRF\,\%).
+
+The answers to the first three questions follow directly. \emph{Q1:} hand-crafted features with
+classical classifiers reach 54--58\,\%, well above the 39.6--44.3\,\% of the original
+baselines~\cite{piczak2015esc} but still more than 20 points below human listeners. The random forest
+is slightly better than the SVM, and the two are partly complementary: on 250 clips the forest is right
+and the SVM wrong, and on 177 clips the opposite happens. \emph{Q2:} learning the representation
+directly from the spectrogram changes the picture: the CNN, trained only on the 1{,}600 clips of each
+split, gains about 26 points over the best classical model and exceeds the human accuracy of
+81.3\,\%. \emph{Q3:} large-scale pretraining adds another 10 points; the fine-tuned AST makes 111
+errors on the 2{,}000 clips, against 316 for the CNN.
 
 \begin{figure}[t]
 \centering
@@ -390,8 +427,32 @@ Model & Accuracy & Fold mean $\pm$ std & Precision & Recall & F1 & AUC (macro)\\
 \end{figure}
 
 \subsection{Confusion Matrices}
-\yaz{Figs.~\ref{fig:cmcat} and \ref{fig:cmfull}; hardest classes (Fig.~\ref{fig:f1}) and most
-confused pairs (Fig.~\ref{fig:pairs}).}
+At the level of the five major categories (Fig.~\ref{fig:cmcat}) the classical models assign 70\,\%
+(random forest) and 68\,\% (SVM) of the clips to the right category, the CNN 90\,\% and the AST
+97\,\%. The classical models spread their errors over all categories, with human and interior sounds
+as the weakest rows (65\,\% each for the random forest), whereas the CNN is weakest on exterior/urban
+sounds (85\,\%), which it often confuses with natural soundscapes. For the AST, 43\,\% of the remaining
+errors stay inside the correct category, against about 30\,\% for the classical models: the stronger the
+model, the more its mistakes are between acoustically similar neighbours rather than random.
+
+The 50-class matrices (Fig.~\ref{fig:cmfull}) and the per-class F1-scores (Fig.~\ref{fig:f1}) show
+which sounds are hard. The classical models fail almost completely on short impulsive sounds:
+their F1-scores for mouse click, door creaks and water drops are between 0.11 and 0.21, and 16
+(random forest) and 18 (SVM) classes stay below 0.5. A clip-level mean and standard deviation cannot
+describe a sound that consists of a few brief clicks in silence. The CNN, which sees the
+time--frequency pattern, raises these classes to 0.69--0.87 and leaves only one class (helicopter,
+0.43) below 0.5. The hardest classes for all models are stationary machine and weather noises:
+helicopter, washing machine, wind and engine. These have no clear temporal structure, are mostly
+broadband and differ mainly in subtle spectral details. Even the AST, which recognises five classes
+perfectly, stays at 0.76 for washing machine and wind.
+
+The most frequent confusions (Fig.~\ref{fig:pairs}) are easy to understand for a human listener. For
+the \BestModel{}, the top pairs are \ConfITrue{} $\rightarrow$ \ConfIPred{}, \ConfIITrue{}
+$\rightarrow$ \ConfIIPred{} and \ConfIIITrue{} $\rightarrow$ \ConfIIIPred{}, i.e.\ low-frequency
+rumbling noises, followed by mouse click $\leftrightarrow$ keyboard typing. The CNN additionally mixes
+up laughing and hen and cat and crying baby, pairs that share harmonic, voiced patterns. Most frequent
+confusions are between sounds that share a texture or a temporal pattern; only a few, such as
+footsteps taken for fireworks by the CNN, join sounds that a person would never mix up.
 
 \begin{figure}[t]
 \centering
@@ -425,7 +486,18 @@ confused pairs (Fig.~\ref{fig:pairs}).}
 \end{figure}
 
 \subsection{ROC Analysis}
-\yaz{Figs.~\ref{fig:roc} and \ref{fig:roccmp}.}
+The ROC curves (Fig.~\ref{fig:roc}) confirm the ranking but also show that accuracy understates the
+classical models. Their macro AUC is \AucMacroRF{} (random forest) and \AucMacroSVM{} (SVM): when they
+are wrong, the correct class is usually still ranked high, and indeed the true class is among their
+five most probable classes for 84\,\% and 83\,\% of the clips. The two classical models have almost
+identical ROC curves although the random forest is more accurate, which means the SVM ranks the
+classes equally well but its top choice is wrong more often. The deep models are close to perfect
+rankers (macro AUC \AucMacroCNN{} and \AucMacroAST{}; top-5 accuracy 97.8\,\% and 99.8\,\%). The zoom
+on the low false-positive region (Fig.~\ref{fig:roccmp}, right) is the most informative view for
+practical use: at a false-positive rate of 1\,\%, the AST already finds about 99\,\% of the true
+classes, the CNN about 93\,\%, and the classical models fewer than 60\,\%. Across the five
+categories, human and interior sounds have the lowest category-level AUC for the classical models
+(0.88--0.90), in line with the confusion matrices.
 
 \begin{figure}[t]
 \centering
@@ -442,7 +514,14 @@ confused pairs (Fig.~\ref{fig:pairs}).}
 \end{figure}
 
 \subsection{Training Behaviour of the Deep Models}
-\yaz{Fig.~\ref{fig:curves}.}
+Figure~\ref{fig:curves} shows how the two deep models learn. The CNN starts from chance and improves
+steadily over the 60 epochs; the curve is noisy in the first half because of the large learning rate
+of the one-cycle schedule and the strong augmentation, and it flattens only in the last 10 epochs, so
+a longer schedule might still add a little. The five folds behave very similarly. The AST is already
+at 88--94\,\% after the first epoch, because the pretrained encoder recognises most sounds before
+fine-tuning, and reaches its best value after the third epoch in four of the five folds; the fourth epoch changes accuracy by
+less than one point. Its training loss falls almost to zero, which shows that the model could
+memorise the training folds, but this does not hurt the held-out accuracy within four epochs.
 
 \begin{figure}[t]
 \centering
@@ -452,7 +531,20 @@ confused pairs (Fig.~\ref{fig:pairs}).}
 \end{figure}
 
 \subsection{What Do the Models Listen To?}
-\yaz{Grad-CAM (Fig.~\ref{fig:gradcam}) and t-SNE (Fig.~\ref{fig:tsne}).}
+The Grad-CAM maps (Fig.~\ref{fig:gradcam}) show that the CNN has learned meaningful cues. For the dog
+it focuses on the individual barks and ignores the silence between them; for the crying baby it
+follows the harmonic cries; for the church bells it focuses on the sustained partials in the upper
+mid frequencies; and for rain it uses both the high-frequency hiss and the low-frequency patter. The
+two errors are also instructive: on the keyboard clip the network looks at isolated clicks, which
+are also characteristic of water drops, and on the siren it attends only to the rising onset of the
+tone, which may resemble the onset of a cow's moo, instead of the long sweep that follows.
+
+The t-SNE projections (Fig.~\ref{fig:tsne}) visualise the embeddings of one test fold, all produced
+by the same trained model. The AST embeddings form compact, well-separated clusters, mostly one per
+class, and clusters of the same major category tend to lie close to each other, although the model was
+never told about the categories. The CNN embeddings are separated much less sharply, which matches
+its higher error rate.
+\yaz{Check this paragraph against the t-SNE figure of the second Colab run (one model, one fold).}
 
 \begin{figure}[t]
 \centering
@@ -481,7 +573,15 @@ Model & Accuracy (\%) & Training (s/fold) & Inference (ms/clip) & Size (MB)\\
 \bottomrule
 \end{tabular}
 \end{table}
-\yaz{Table~\ref{tab:eff}, Fig.~\ref{fig:eff}.}
+Table~\ref{tab:eff} and Fig.~\ref{fig:eff} add the cost side. Inference times are measured per clip in
+batches, the classical models on the Colab CPU and the deep models on the T4 GPU, without feature
+extraction. The CNN offers the best trade-off: with 4.7\,MB of weights and about 0.5\,ms per clip on
+the GPU, it is more than 70 times smaller and about 40 times faster than the AST, at a cost of 10
+points of accuracy. Such a model could run on a phone or a sensor node. The AST is the most accurate
+but needs 345\,MB of weights and about 21\,ms per clip, and its fine-tuning takes about eight minutes per
+fold on the T4, against about three minutes for the CNN. A surprising observation is the size of the
+random forest: 500 fully grown trees take 239\,MB, almost as much as the AST, for 58\,\% accuracy; the
+SVM stores only its support vectors and needs 3.4\,MB.
 
 \begin{figure}[t]
 \centering
@@ -492,8 +592,48 @@ Model & Accuracy (\%) & Training (s/fold) & Inference (ms/clip) & Size (MB)\\
 
 %---------------------------------------------------------------------------------------------------
 \section{Comparison with Existing Works}\label{sec:comparison}
-\yaz{Table of published ESC-50 results (verified from the ESC-50 repository and the papers) next to
-ours; Fig.~\ref{fig:lit}.}
+Table~\ref{tab:lit} and Fig.~\ref{fig:lit} place our models among published results on ESC-50. All
+values use the same five official folds; the published numbers are taken from the papers themselves
+(for AST we report the 95.6\,\% of the paper, while the ESC-50 repository lists 95.7\,\%).
+
+\begin{table}[t]
+\centering
+\caption{Accuracy on ESC-50 (5-fold cross-validation): published results and our models.}
+\label{tab:lit}
+\small
+\begin{tabular}{@{}llc@{}}
+\toprule
+Method & Type & Acc. (\%)\\
+\midrule
+Piczak~\cite{piczak2015esc}: MFCC + ZCR, SVM & classical & 39.6\\
+Piczak~\cite{piczak2015esc}: MFCC + ZCR, random forest & classical & 44.3\\
+\textbf{Ours: SVM, 210 features} & classical & \textbf{\AccSVM}\\
+\textbf{Ours: random forest, 210 features} & classical & \textbf{\AccRF}\\
+Piczak~\cite{piczak2015cnn}: CNN, 2 conv + 2 FC layers & CNN, scratch & 64.5\\
+Human listeners~\cite{piczak2015esc} & -- & 81.3\\
+\textbf{Ours: CNN + SpecAugment, mixup} & CNN, scratch & \textbf{\AccCNN}\\
+Tokozume et al.~\cite{tokozume2018bc}: EnvNet-v2 + BC & CNN, scratch & 84.9\\
+Kong et al.~\cite{kong2020panns}: PANNs CNN14, fine-tuned & CNN, pretr. & 94.7\\
+\textbf{Ours: AST, fine-tuned} & transformer, pretr. & \textbf{\AccAST}\\
+Gong et al.~\cite{gong2021ast}: AST & transformer, pretr. & 95.6\\
+Elizalde et al.~\cite{elizalde2023clap}: CLAP, fine-tuned & transformer, pretr. & 96.7\\
+Chen et al.~\cite{chen2022htsat}: HTS-AT & transformer, pretr. & 97.0\\
+Chen et al.~\cite{chen2023beats}: BEATs & transformer, pretr. & 98.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three observations stand out. First, our classical models improve the original classical baselines
+by 13.5 (random forest) and 14.5 points (SVM); since the classifiers are the same kind, the gain comes
+from the richer feature set, which shows that part of the gap usually reported between classical and
+deep models is a gap in features. Second, our CNN of about 1.2 million parameters, trained from
+scratch with SpecAugment and mixup, improves Piczak's CNN by almost 20 points and comes within one
+point of EnvNet-v2 with between-class learning~\cite{tokozume2018bc}, the best from-scratch result in
+the table, while using a much simpler training procedure. Third, our fine-tuned AST is about one point
+below the value reported by its authors (95.6\,\%). The difference is plausible given our short fine-tuning
+(four epochs per fold) with a simple recipe and a single run per fold; it is within about one standard deviation of our fold accuracies. The best published models
+(HTS-AT, CLAP, BEATs) gain one to three more points through larger or better pretraining, which we
+did not attempt to reproduce.
 
 \begin{figure}[t]
 \centering
@@ -504,9 +644,29 @@ ours; Fig.~\ref{fig:lit}.}
 
 %---------------------------------------------------------------------------------------------------
 \section{Conclusion and Limitations}\label{sec:conclusion}
-\yaz{Answers to Q1--Q4; limitations: small dataset, clean single-source clips, class-dependent
-pre-processing in some Freesound clips (noted by the dataset author), AudioSet already covers
-the ESC-50 classes, single run per fold (no repeated seeds), limited hyperparameter search; future work.}
+We compared two classical machine learning models and two deep learning models for environmental
+sound classification on ESC-50 under one protocol. The results answer our four questions. Classical
+models with a modern hand-crafted feature set reach \AccRF\,\% (random forest) and \AccSVM\,\% (SVM),
+much better than the original baselines but far from human performance (Q1); they fail mainly on short
+impulsive sounds that clip-level statistics cannot describe. A compact CNN trained from scratch on
+log-mel spectrograms reaches \AccCNN\,\% and is the first of our models to exceed human accuracy (Q2).
+Fine-tuning an AudioSet-pretrained Audio Spectrogram Transformer brings accuracy to \AccAST\,\% (Q3).
+Beyond accuracy (Q4), all models struggle most with stationary machine and weather noises, the
+strongest models make their remaining errors between acoustically similar classes, Grad-CAM shows that
+the CNN attends to the sound events themselves, and the cost analysis shows that the CNN gives the best
+balance of accuracy, speed and size, while the AST is the choice when accuracy matters most.
+
+The study has several limitations. ESC-50 is small (40 clips per class) and its clips are short,
+clean and contain a single dominant sound, so accuracies on real recordings with overlapping sources
+and background noise will be lower. The dataset author notes that some Freesound clips were
+pre-processed in a class-dependent way (for example band-limited), which may let models exploit
+recording artefacts rather than the sound itself. AudioSet, the pretraining set of the AST, already
+contains many examples of the ESC-50 classes, so part of its advantage is prior exposure rather than
+better learning from the 1{,}600 training clips. We ran every model once per fold with one seed,
+performed only minimal hyperparameter tuning and measured inference time on a shared Colab machine,
+so small differences should not be over-interpreted. Future work could add data augmentation and
+feature selection to the classical models, distil the AST into a CNN-sized model for embedded use,
+evaluate robustness to added noise, and test the models on longer, real-world recordings.
 
 \section*{Dataset Link}
 ESC-50: \url{https://github.com/karolpiczak/ESC-50} (Creative Commons Attribution Non-Commercial 3.0).

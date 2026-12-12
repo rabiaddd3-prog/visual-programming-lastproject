@@ -569,7 +569,8 @@ savefig('fig10_training_curves.png')
 # %% [markdown]
 # ## 13. Explainability
 # **Grad-CAM** shows which time-frequency regions of the spectrogram drive the CNN's decision.
-# **t-SNE** projects the learned embeddings (CNN: 256-d, AST: 768-d) of all out-of-fold clips to 2-D.
+# **t-SNE** projects the learned embeddings (CNN: 256-d, AST: 768-d) to 2-D. Each fold has its own trained model
+# with its own embedding space, so only the 400 clips of the last test fold, all embedded by the same model, are used.
 
 # %%
 cnn_model, (mu, sd) = final_models['CNN']
@@ -603,13 +604,14 @@ savefig('fig11_gradcam.png')
 
 # %%
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+last = folds == FOLDS[-1]
 for ax, (name, emb) in zip(axes, [('CNN', cnn_emb), ('AST', ast_emb)]):
-    e = emb[mask]
+    e = emb[last]
     z = TSNE(n_components=2, perplexity=min(30, len(e) // 4), init='pca', random_state=SEED).fit_transform(e)
     for c, cat in enumerate(CATEGORIES):
-        sel = major[mask] == c
+        sel = major[last] == c
         ax.scatter(z[sel, 0], z[sel, 1], s=7, alpha=0.75, label=cat)
-    ax.set_title(f'{name} embeddings (t-SNE)'); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f'{name} embeddings of test fold {FOLDS[-1]} (t-SNE)'); ax.set_xticks([]); ax.set_yticks([])
 axes[1].legend(markerscale=3, fontsize=8, loc='best')
 savefig('fig12_tsne.png')
 
@@ -629,7 +631,8 @@ for name in MODELS:
     plt.annotate(f"{name}\n{eff.loc[name, 'Model size (MB)']:.1f} MB",
                  (eff.loc[name, 'Inference time per clip (ms)'], eff.loc[name, 'Accuracy']),
                  textcoords='offset points', xytext=(10, -12), fontsize=8)
-plt.xscale('log'); plt.xlabel(f'inference time per clip, ms (log scale, {DEVICE.upper()})'); plt.ylabel('accuracy')
+plt.xscale('log'); plt.ylabel('accuracy')
+plt.xlabel(f'inference time per clip, ms (log scale; RF/SVM on CPU, CNN/AST on {DEVICE.upper()}; feature extraction excluded)')
 plt.title('Accuracy vs. inference cost (bubble area ∝ model size)')
 plt.grid(alpha=0.3, which='both')
 savefig('fig13_efficiency.png')
@@ -668,6 +671,7 @@ summary_json = {'metrics': metrics.reset_index().to_dict(orient='records'),
 with open(os.path.join(OUT, 'results.json'), 'w') as fh:
     json.dump(summary_json, fh, indent=2, default=float)
 np.savez_compressed(os.path.join(OUT, 'oof_probabilities.npz'), y=y_all, fold=folds,
+                    cnn_embedding=cnn_emb, ast_embedding=ast_emb,
                     **{n.replace(' ', '_'): results[n]['proba'] for n in MODELS})
 archive = shutil.make_archive(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'esc50_outputs'), 'zip', OUT)
 print('saved', archive)

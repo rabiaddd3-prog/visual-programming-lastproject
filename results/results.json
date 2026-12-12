@@ -1,0 +1,355 @@
+{
+  "metrics": [
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.578,
+      "Accuracy (fold mean \u00b1 std)": "0.578 \u00b1 0.016",
+      "Precision": 0.5940886180152376,
+      "Recall": 0.5780000000000001,
+      "F1-score": 0.5599354241468081,
+      "AUC (macro)": 0.9566788265306123,
+      "AUC (micro)": 0.9591775816326532
+    },
+    {
+      "Model": "SVM",
+      "Accuracy": 0.5415,
+      "Accuracy (fold mean \u00b1 std)": "0.541 \u00b1 0.032",
+      "Precision": 0.5497597116190306,
+      "Recall": 0.5415,
+      "F1-score": 0.5382089601622099,
+      "AUC (macro)": 0.9566525510204081,
+      "AUC (micro)": 0.961338556122449
+    },
+    {
+      "Model": "CNN",
+      "Accuracy": 0.842,
+      "Accuracy (fold mean \u00b1 std)": "0.842 \u00b1 0.019",
+      "Precision": 0.843638455545024,
+      "Recall": 0.8420000000000001,
+      "F1-score": 0.8389470514632485,
+      "AUC (macro)": 0.9938170918367346,
+      "AUC (micro)": 0.9942037270408164
+    },
+    {
+      "Model": "AST",
+      "Accuracy": 0.9445,
+      "Accuracy (fold mean \u00b1 std)": "0.945 \u00b1 0.015",
+      "Precision": 0.9445327376321602,
+      "Recall": 0.9445,
+      "F1-score": 0.943799658537516,
+      "AUC (macro)": 0.999195918367347,
+      "AUC (micro)": 0.9994440969387755
+    }
+  ],
+  "fold_accuracy": {
+    "Random Forest": [
+      0.5975,
+      0.555,
+      0.59,
+      0.585,
+      0.5625
+    ],
+    "SVM": [
+      0.5225,
+      0.515,
+      0.5425,
+      0.6025,
+      0.525
+    ],
+    "CNN": [
+      0.845,
+      0.81,
+      0.8625,
+      0.86,
+      0.8325
+    ],
+    "AST": [
+      0.9325,
+      0.9675,
+      0.9475,
+      0.95,
+      0.925
+    ]
+  },
+  "efficiency": [
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.578,
+      "Training time per fold (s)": 16.39824447631836,
+      "Inference time per clip (ms)": 0.4297969341278076,
+      "Model size (MB)": 239.266258
+    },
+    {
+      "Model": "SVM",
+      "Accuracy": 0.5415,
+      "Training time per fold (s)": 3.217299699783325,
+      "Inference time per clip (ms)": 0.669316291809082,
+      "Model size (MB)": 3.354606
+    },
+    {
+      "Model": "CNN",
+      "Accuracy": 0.842,
+      "Training time per fold (s)": 191.14209299087526,
+      "Inference time per clip (ms)": 0.4896402359008789,
+      "Model size (MB)": 4.74196
+    },
+    {
+      "Model": "AST",
+      "Accuracy": 0.9445,
+      "Training time per fold (s)": 485.6041922569275,
+      "Inference time per clip (ms)": 20.971471905708313,
+      "Model size (MB)": 344.909
+    }
+  ],
+  "top_confusions": [
+    {
+      "model": "Random Forest",
+      "true": "cat",
+      "predicted": "crying_baby",
+      "count": 10
+    },
+    {
+      "model": "Random Forest",
+      "true": "helicopter",
+      "predicted": "wind",
+      "count": 8
+    },
+    {
+      "model": "Random Forest",
+      "true": "footsteps",
+      "predicted": "crackling_fire",
+      "count": 7
+    },
+    {
+      "model": "Random Forest",
+      "true": "mouse_click",
+      "predicted": "keyboard_typing",
+      "count": 7
+    },
+    {
+      "model": "Random Forest",
+      "true": "door_wood_creaks",
+      "predicted": "crying_baby",
+      "count": 7
+    },
+    {
+      "model": "Random Forest",
+      "true": "mouse_click",
+      "predicted": "crackling_fire",
+      "count": 7
+    },
+    {
+      "model": "Random Forest",
+      "true": "washing_machine",
+      "predicted": "helicopter",
+      "count": 6
+    },
+    {
+      "model": "Random Forest",
+      "true": "helicopter",
+      "predicted": "train",
+      "count": 6
+    },
+    {
+      "model": "Random Forest",
+      "true": "drinking_sipping",
+      "predicted": "pouring_water",
+      "count": 6
+    },
+    {
+      "model": "Random Forest",
+      "true": "insects",
+      "predicted": "chainsaw",
+      "count": 6
+    },
+    {
+      "model": "SVM",
+      "true": "mouse_click",
+      "predicted": "clock_tick",
+      "count": 9
+    },
+    {
+      "model": "SVM",
+      "true": "church_bells",
+      "predicted": "siren",
+      "count": 9
+    },
+    {
+      "model": "SVM",
+      "true": "helicopter",
+      "predicted": "airplane",
+      "count": 8
+    },
+    {
+      "model": "SVM",
+      "true": "washing_machine",
+      "predicted": "engine",
+      "count": 8
+    },
+    {
+      "model": "SVM",
+      "true": "wind",
+      "predicted": "helicopter",
+      "count": 8
+    },
+    {
+      "model": "SVM",
+      "true": "cat",
+      "predicted": "crying_baby",
+      "count": 7
+    },
+    {
+      "model": "SVM",
+      "true": "thunderstorm",
+      "predicted": "airplane",
+      "count": 7
+    },
+    {
+      "model": "SVM",
+      "true": "engine",
+      "predicted": "washing_machine",
+      "count": 7
+    },
+    {
+      "model": "SVM",
+      "true": "hen",
+      "predicted": "cat",
+      "count": 7
+    },
+    {
+      "model": "SVM",
+      "true": "chainsaw",
+      "predicted": "toilet_flush",
+      "count": 6
+    },
+    {
+      "model": "CNN",
+      "true": "engine",
+      "predicted": "helicopter",
+      "count": 7
+    },
+    {
+      "model": "CNN",
+      "true": "laughing",
+      "predicted": "hen",
+      "count": 7
+    },
+    {
+      "model": "CNN",
+      "true": "airplane",
+      "predicted": "wind",
+      "count": 7
+    },
+    {
+      "model": "CNN",
+      "true": "cat",
+      "predicted": "crying_baby",
+      "count": 7
+    },
+    {
+      "model": "CNN",
+      "true": "footsteps",
+      "predicted": "fireworks",
+      "count": 6
+    },
+    {
+      "model": "CNN",
+      "true": "helicopter",
+      "predicted": "train",
+      "count": 5
+    },
+    {
+      "model": "CNN",
+      "true": "helicopter",
+      "predicted": "airplane",
+      "count": 5
+    },
+    {
+      "model": "CNN",
+      "true": "hen",
+      "predicted": "laughing",
+      "count": 5
+    },
+    {
+      "model": "CNN",
+      "true": "water_drops",
+      "predicted": "clock_tick",
+      "count": 5
+    },
+    {
+      "model": "CNN",
+      "true": "frog",
+      "predicted": "crickets",
+      "count": 4
+    },
+    {
+      "model": "AST",
+      "true": "airplane",
+      "predicted": "wind",
+      "count": 4
+    },
+    {
+      "model": "AST",
+      "true": "helicopter",
+      "predicted": "airplane",
+      "count": 4
+    },
+    {
+      "model": "AST",
+      "true": "washing_machine",
+      "predicted": "engine",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "mouse_click",
+      "predicted": "keyboard_typing",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "engine",
+      "predicted": "chainsaw",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "wind",
+      "predicted": "sea_waves",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "footsteps",
+      "predicted": "door_wood_knock",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "wind",
+      "predicted": "train",
+      "count": 2
+    },
+    {
+      "model": "AST",
+      "true": "keyboard_typing",
+      "predicted": "mouse_click",
+      "count": 2
+    },
+    {
+      "model": "AST",
+      "true": "drinking_sipping",
+      "predicted": "pouring_water",
+      "count": 2
+    }
+  ],
+  "device": "cuda",
+  "quick": false,
+  "folds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}
