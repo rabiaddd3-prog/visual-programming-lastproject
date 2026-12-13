@@ -32,13 +32,13 @@
     },
     {
       "Model": "AST",
-      "Accuracy": 0.9445,
-      "Accuracy (fold mean \u00b1 std)": "0.945 \u00b1 0.015",
-      "Precision": 0.9445327376321602,
-      "Recall": 0.9445,
-      "F1-score": 0.943799658537516,
-      "AUC (macro)": 0.999195918367347,
-      "AUC (micro)": 0.9994440969387755
+      "Accuracy": 0.9465,
+      "Accuracy (fold mean \u00b1 std)": "0.947 \u00b1 0.014",
+      "Precision": 0.9467272196906406,
+      "Recall": 0.9464999999999999,
+      "F1-score": 0.9458128432698458,
+      "AUC (macro)": 0.9992471938775512,
+      "AUC (micro)": 0.9994915153061225
     }
   ],
   "fold_accuracy": {
@@ -66,38 +66,38 @@
     "AST": [
       0.9325,
       0.9675,
-      0.9475,
+      0.9525,
       0.95,
-      0.925
+      0.93
     ]
   },
   "efficiency": [
     {
       "Model": "Random Forest",
       "Accuracy": 0.578,
-      "Training time per fold (s)": 16.39824447631836,
-      "Inference time per clip (ms)": 0.4297969341278076,
+      "Training time per fold (s)": 16.905219411849977,
+      "Inference time per clip (ms)": 0.4542820453643799,
       "Model size (MB)": 239.266258
     },
     {
       "Model": "SVM",
       "Accuracy": 0.5415,
-      "Training time per fold (s)": 3.217299699783325,
-      "Inference time per clip (ms)": 0.669316291809082,
+      "Training time per fold (s)": 3.5215741634368896,
+      "Inference time per clip (ms)": 0.6606781482696533,
       "Model size (MB)": 3.354606
     },
     {
       "Model": "CNN",
       "Accuracy": 0.842,
-      "Training time per fold (s)": 191.14209299087526,
-      "Inference time per clip (ms)": 0.4896402359008789,
+      "Training time per fold (s)": 197.46810302734374,
+      "Inference time per clip (ms)": 0.5256158113479614,
       "Model size (MB)": 4.74196
     },
     {
       "Model": "AST",
-      "Accuracy": 0.9445,
-      "Training time per fold (s)": 485.6041922569275,
-      "Inference time per clip (ms)": 20.971471905708313,
+      "Accuracy": 0.9465,
+      "Training time per fold (s)": 525.1605466365814,
+      "Inference time per clip (ms)": 22.768556237220764,
       "Model size (MB)": 344.909
     }
   ],
@@ -284,21 +284,9 @@
     },
     {
       "model": "AST",
-      "true": "airplane",
-      "predicted": "wind",
-      "count": 4
-    },
-    {
-      "model": "AST",
       "true": "helicopter",
       "predicted": "airplane",
       "count": 4
-    },
-    {
-      "model": "AST",
-      "true": "washing_machine",
-      "predicted": "engine",
-      "count": 3
     },
     {
       "model": "AST",
@@ -314,8 +302,14 @@
     },
     {
       "model": "AST",
-      "true": "wind",
-      "predicted": "sea_waves",
+      "true": "washing_machine",
+      "predicted": "engine",
+      "count": 3
+    },
+    {
+      "model": "AST",
+      "true": "airplane",
+      "predicted": "wind",
       "count": 3
     },
     {
@@ -327,19 +321,25 @@
     {
       "model": "AST",
       "true": "wind",
-      "predicted": "train",
-      "count": 2
+      "predicted": "sea_waves",
+      "count": 3
     },
     {
       "model": "AST",
-      "true": "keyboard_typing",
-      "predicted": "mouse_click",
+      "true": "airplane",
+      "predicted": "helicopter",
       "count": 2
     },
     {
       "model": "AST",
       "true": "drinking_sipping",
       "predicted": "pouring_water",
+      "count": 2
+    },
+    {
+      "model": "AST",
+      "true": "crying_baby",
+      "predicted": "cat",
       "count": 2
     }
   ],

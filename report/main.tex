@@ -416,7 +416,7 @@ is slightly better than the SVM, and the two are partly complementary: on 250 cl
 and the SVM wrong, and on 177 clips the opposite happens. \emph{Q2:} learning the representation
 directly from the spectrogram changes the picture: the CNN, trained only on the 1{,}600 clips of each
 split, gains about 26 points over the best classical model and exceeds the human accuracy of
-81.3\,\%. \emph{Q3:} large-scale pretraining adds another 10 points; the fine-tuned AST makes 111
+81.3\,\%. \emph{Q3:} large-scale pretraining adds another 10 points; the fine-tuned AST makes 107
 errors on the 2{,}000 clips, against 316 for the CNN.
 
 \begin{figure}[t]
@@ -431,7 +431,7 @@ At the level of the five major categories (Fig.~\ref{fig:cmcat}) the classical m
 (random forest) and 68\,\% (SVM) of the clips to the right category, the CNN 90\,\% and the AST
 97\,\%. The classical models spread their errors over all categories, with human and interior sounds
 as the weakest rows (65\,\% each for the random forest), whereas the CNN is weakest on exterior/urban
-sounds (85\,\%), which it often confuses with natural soundscapes. For the AST, 43\,\% of the remaining
+sounds (85\,\%), which it often confuses with natural soundscapes. For the AST, 44\,\% of the remaining
 errors stay inside the correct category, against about 30\,\% for the classical models: the stronger the
 model, the more its mistakes are between acoustically similar neighbours rather than random.
 
@@ -443,13 +443,13 @@ describe a sound that consists of a few brief clicks in silence. The CNN, which 
 time--frequency pattern, raises these classes to 0.69--0.87 and leaves only one class (helicopter,
 0.43) below 0.5. The hardest classes for all models are stationary machine and weather noises:
 helicopter, washing machine, wind and engine. These have no clear temporal structure, are mostly
-broadband and differ mainly in subtle spectral details. Even the AST, which recognises five classes
-perfectly, stays at 0.76 for washing machine and wind.
+broadband and differ mainly in subtle spectral details. Even the AST, which recognises six classes
+perfectly, stays at 0.76 for washing machine and 0.78 for wind.
 
 The most frequent confusions (Fig.~\ref{fig:pairs}) are easy to understand for a human listener. For
 the \BestModel{}, the top pairs are \ConfITrue{} $\rightarrow$ \ConfIPred{}, \ConfIITrue{}
-$\rightarrow$ \ConfIIPred{} and \ConfIIITrue{} $\rightarrow$ \ConfIIIPred{}, i.e.\ low-frequency
-rumbling noises, followed by mouse click $\leftrightarrow$ keyboard typing. The CNN additionally mixes
+$\rightarrow$ \ConfIIPred{} and \ConfIIITrue{} $\rightarrow$ \ConfIIIPred{}: two pairs of low-frequency engine noises and one pair of
+short clicks, followed by washing machine $\rightarrow$ engine and airplane $\rightarrow$ wind. The CNN additionally mixes
 up laughing and hen and cat and crying baby, pairs that share harmonic, voiced patterns. Most frequent
 confusions are between sounds that share a texture or a temporal pattern; only a few, such as
 footsteps taken for fireworks by the CNN, join sounds that a person would never mix up.
@@ -541,10 +541,9 @@ tone, which may resemble the onset of a cow's moo, instead of the long sweep tha
 
 The t-SNE projections (Fig.~\ref{fig:tsne}) visualise the embeddings of one test fold, all produced
 by the same trained model. The AST embeddings form compact, well-separated clusters, mostly one per
-class, and clusters of the same major category tend to lie close to each other, although the model was
+class, and clusters of the same major category often lie close to each other, although the model was
 never told about the categories. The CNN embeddings are separated much less sharply, which matches
 its higher error rate.
-\yaz{Check this paragraph against the t-SNE figure of the second Colab run (one model, one fold).}
 
 \begin{figure}[t]
 \centering
@@ -578,7 +577,7 @@ batches, the classical models on the Colab CPU and the deep models on the T4 GPU
 extraction. The CNN offers the best trade-off: with 4.7\,MB of weights and about 0.5\,ms per clip on
 the GPU, it is more than 70 times smaller and about 40 times faster than the AST, at a cost of 10
 points of accuracy. Such a model could run on a phone or a sensor node. The AST is the most accurate
-but needs 345\,MB of weights and about 21\,ms per clip, and its fine-tuning takes about eight minutes per
+but needs 345\,MB of weights and about 23\,ms per clip, and its fine-tuning takes about nine minutes per
 fold on the T4, against about three minutes for the CNN. A surprising observation is the size of the
 random forest: 500 fully grown trees take 239\,MB, almost as much as the AST, for 58\,\% accuracy; the
 SVM stores only its support vectors and needs 3.4\,MB.

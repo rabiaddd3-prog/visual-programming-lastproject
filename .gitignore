@@ -18,3 +18,5 @@ slides/*.snm
 slides/*.toc
 slides/*.fls
 slides/*.fdb_latexmk
+video/
+results_run1/

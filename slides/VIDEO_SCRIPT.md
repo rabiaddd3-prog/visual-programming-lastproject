@@ -1,5 +1,8 @@
 # Video sunum senaryosu (yaklaşık 15 dakika)
 
+> **GÜNCEL DEĞİL:** Kısa seslendirme metni `SESLENDIRME.md` dosyasında; o, `video/SUNUM_sessiz.mp4` ile birebir eşleşiyor.
+> Bu dosya yalnızca uzun, canlı kayıt seçeneği için duruyor.
+
 > **SAY** satırları videoda İngilizce söyleyeceğin metin. **ACTION** satırları ekranda yapacağın şeyler.
 > Ezberlemen gerekmiyor: sakin, kendi hızında oku. Dakikada ~130 kelimeyle toplam ~15 dakika tutar.
 > Cümleleri kendi ağzına göre değiştirmekten çekinme; doğal konuşmak okumaktan iyidir.
